@@ -1,0 +1,194 @@
+zabbix_export:
+  version: '7.4'
+  template_groups:
+    - uuid: 36bff6c29af64692839d077febfc7079
+      name: 'Templates/Network devices'
+  templates:
+    - uuid: 00739ac8b6fc411484bdbf01f4376da3
+      template: '8311 ONT'
+      name: '8311 ONT'
+      groups:
+        - name: 'Templates/Network devices'
+      items:
+        - uuid: 6f7e874d2d72411abc6f5c4d957ab4e3
+          name: 'CPU1 Temperature'
+          type: DEPENDENT
+          key: 8311.cpu1_tempC
+          value_type: FLOAT
+          units: C
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.cpu1_tempC
+          master_item:
+            key: 8311.data
+        - uuid: 45820eaeb16e46cfaebb273a38df0a19
+          name: 'CPU2 Temperature'
+          type: DEPENDENT
+          key: 8311.cpu2_tempC
+          value_type: FLOAT
+          units: C
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.cpu2_tempC
+          master_item:
+            key: 8311.data
+        - uuid: b0f283a779404da68d8b041144b841d2
+          name: 'Data Collection'
+          type: HTTP_AGENT
+          key: 8311.data
+          history: '0'
+          value_type: TEXT
+          url: 'https://{$8311_ONT_IP}/cgi-bin/luci/8311/metrics'
+        - uuid: 10fb853dac004635a70f35b5b3ad747a
+          name: 'Module Voltage'
+          type: DEPENDENT
+          key: 8311.module_voltage
+          value_type: FLOAT
+          units: V
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.module_voltage
+          master_item:
+            key: 8311.data
+        - uuid: cee21344b0f641fd9beb4390449a7692
+          name: 'Optic Temperature'
+          type: DEPENDENT
+          key: 8311.optic_tempC
+          value_type: FLOAT
+          units: C
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.optic_tempC
+          master_item:
+            key: 8311.data
+        - uuid: 9b60b9980f83440cb88295c44dcc2fb5
+          name: 'PLOAM State'
+          type: DEPENDENT
+          key: 8311.ploam_state
+          value_type: TEXT
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.ploam_state
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  // T-REC-G.9807.1-202302-I!!PDF-E.pdf
+                  // https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-G.9807.1-202302-I!!PDF-E&type=items
+                  
+                  var stateMap = {
+                    1: "O1/Initial State",
+                    11: "O1/Off-Sync",
+                    12: "O1/Profile Learning",
+                    23: "O2/Serial Number State",
+                    4: "O4/Ranging State",
+                    5: "O5/Operation State",
+                    51: "O5/Associated",
+                    6: "O6/Intermittent LODS State",
+                    7: "O7/Emergency Stop State",
+                  };
+                  
+                  var mappedState = stateMap[value];
+                  
+                  if (mappedState) {
+                    return mappedState;
+                  } else {
+                    return "Unknown State: " + value; 
+                  }
+          master_item:
+            key: 8311.data
+        - uuid: 715f6b305f034da68c5f9dd6406dedb5
+          name: 'RX Power'
+          type: DEPENDENT
+          key: 8311.rx_power_dBm
+          value_type: FLOAT
+          units: dBm
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.rx_power_dBm
+          master_item:
+            key: 8311.data
+        - uuid: e87392d980784c318836c3b04b85a331
+          name: 'TX Bias'
+          type: DEPENDENT
+          key: 8311.tx_bias_mA
+          value_type: FLOAT
+          units: mA
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.tx_bias_mA
+          master_item:
+            key: 8311.data
+        - uuid: 69fd9571754b4a6f858e479fa309cf99
+          name: 'TX Power'
+          type: DEPENDENT
+          key: 8311.tx_power_dBm
+          value_type: FLOAT
+          units: dBm
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.tx_power_dBm
+          master_item:
+            key: 8311.data
+      tags:
+        - tag: class
+          value: network
+        - tag: target
+          value: '8311'
+      macros:
+        - macro: '{$8311_ONT_IP}'
+          value: 192.168.11.1
+          description: 'IP address of the 8311 ONT'
+  graphs:
+    - uuid: d3ea857607004bd4a6aca98a147a616f
+      name: 'Module Voltage'
+      graph_items:
+        - color: 199C0D
+          calc_fnc: ALL
+          item:
+            host: '8311 ONT'
+            key: 8311.module_voltage
+    - uuid: c8174f82774f482f829f7f19e7b5bb74
+      name: RX/TX
+      graph_items:
+        - color: 199C0D
+          item:
+            host: '8311 ONT'
+            key: 8311.rx_power_dBm
+        - sortorder: '1'
+          color: F63100
+          item:
+            host: '8311 ONT'
+            key: 8311.tx_power_dBm
+    - uuid: 25a402db2af542d4af78d5a9141e9cf7
+      name: Temperatures
+      graph_items:
+        - color: 199C0D
+          item:
+            host: '8311 ONT'
+            key: 8311.cpu1_tempC
+        - sortorder: '1'
+          color: F63100
+          item:
+            host: '8311 ONT'
+            key: 8311.cpu2_tempC
+        - sortorder: '2'
+          color: 2774A4
+          item:
+            host: '8311 ONT'
+            key: 8311.optic_tempC
+    - uuid: ea2ff9a196044e069f6ae4c2505330ea
+      name: 'TX Bias'
+      graph_items:
+        - color: 199C0D
+          calc_fnc: ALL
+          item:
+            host: '8311 ONT'
+            key: 8311.tx_bias_mA
